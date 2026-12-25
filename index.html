@@ -3,11 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ميزانيتي</title>
+    <title>المصرف المنزلي</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=20261225-1546" />
+    <link rel="stylesheet" href="styles.css?v=20261225-1557" />
   </head>
   <body>
     <aside class="sidebar">
@@ -15,8 +15,8 @@
         <svg viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7 1.5-1.5-5.5-5.5 5.5-5.5Z"/></svg>
       </button>
       <div class="brand">
-        <div class="brand-mark">م</div>
-        <span>ميزانيتي</span>
+        <div class="brand-mark"><img src="assets/logo.jpeg" alt="المصرف المنزلي" /></div>
+        <span>المصرف المنزلي</span>
       </div>
       <nav>
         <button class="nav-item active" data-nav-view="dashboard">
@@ -392,6 +392,28 @@
       </div>
     </div>
 
+    <div class="modal-backdrop" id="paymentModal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="paymentModalTitle">
+        <div class="modal-heading">
+          <div>
+            <p class="eyebrow">تأكيد الدفع</p>
+            <h2 id="paymentModalTitle">تسجيل دفعة</h2>
+          </div>
+          <button class="icon-btn" id="closePaymentModal" aria-label="إغلاق">×</button>
+        </div>
+        <form id="paymentForm">
+          <input type="hidden" name="commitmentId" />
+          <input type="hidden" name="month" />
+          <div class="details-summary" id="paymentSummary"></div>
+          <label class="field">
+            <span>تاريخ التسديد الفعلي</span>
+            <input type="date" name="paymentDate" required />
+          </label>
+          <button class="submit-btn" type="submit">تأكيد وسحب المبلغ كمصروف</button>
+        </form>
+      </div>
+    </div>
+
     <div class="modal-backdrop" id="storeModal" hidden>
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="storeModalTitle">
         <div class="modal-heading">
@@ -480,6 +502,6 @@
       </div>
     </div>
 
-    <script src="app.js?v=20261225-1546"></script>
+    <script src="app.js?v=20261225-1557"></script>
   </body>
 </html>
