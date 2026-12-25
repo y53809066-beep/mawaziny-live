@@ -36,6 +36,29 @@ body.dark td { border-bottom-color: #252c49; }
 
 * { box-sizing: border-box; }
 .app-view[hidden] { display: none !important; }
+.commitment-detail-page,
+.store-detail-page { min-height: calc(100vh - 68px); margin: 0; padding: 26px 28px; }
+.detail-page-heading { display: flex; justify-content: space-between; align-items: start; border-bottom: 1px solid var(--line); padding-bottom: 18px; }
+.detail-page-heading h1 { margin: 3px 0 0; font-size: 25px; }
+.back-btn { border: 0; background: transparent; color: var(--blue); font-family: inherit; font-weight: 800; cursor: pointer; }
+.detail-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0; }
+.detail-summary div { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #f8f9fc; }
+body.dark .detail-summary div { background: #11162a; }
+.detail-summary span { display: block; color: var(--muted); font-size: 12px; }
+.detail-summary strong { display: block; margin-top: 5px; font-size: 16px; direction: ltr; }
+.detail-month-heading { display: flex; justify-content: space-between; align-items: end; margin: 22px 0 10px; }
+.detail-month-heading h2 { margin: 0; font-size: 17px; }
+.detail-month-heading span { color: var(--muted); font-size: 11px; }
+.detail-month-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.detail-month-card { min-height: 150px; border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; }
+.detail-month-card.paid { background: #f1faf7; border-color: #bfe8d7; }
+body.dark .detail-month-card.paid { background: #15291f; border-color: #397d69; }
+.detail-month-card h3 { margin: 0; font-size: 13px; }
+.detail-month-card p { margin: 6px 0 0; color: var(--muted); font-size: 11px; }
+.detail-month-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: var(--red); }
+.detail-month-status.paid { color: var(--green); }
+.detail-month-card .pay-month-schedule { margin-top: 10px; }
+.store-detail-actions { display: flex; gap: 8px; margin-top: 14px; }
 
 body {
   margin: 0;
@@ -751,6 +774,13 @@ body.dark .report-totals div { background: #11162a; }
   .monthly-commitment-list { grid-template-columns: 1fr; }
   .store-summary,
   .store-list { grid-template-columns: 1fr; }
+  .detail-summary { grid-template-columns: 1fr 1fr; }
+  .detail-month-grid { grid-template-columns: 1fr 1fr; }
+  .detail-page-heading { align-items: center; }
+  .detail-page-heading h1 { font-size: 20px; }
+  .detail-month-heading { display: grid; gap: 4px; }
+  .commitment-detail-page,
+  .store-detail-page { min-height: calc(100vh - 140px); padding: 18px 14px; }
 }
 
 @media print {

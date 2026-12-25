@@ -718,35 +718,39 @@ function openCommitmentDetails(id) {
   const paidDates = item.paidDates || {};
   const paid = paidSchedule.length;
   const remaining = item.totalMonths - paid;
-
-  el("commitmentDetailsType").textContent = item.kind === "association" ? "جدول الجمعية الشهرية" : "جدول أقساط الشركة";
-  el("commitmentDetailsTitle").textContent = item.name;
-  el("commitmentDetailsSummary").innerHTML = `
+  el("commitmentDetailEyebrow").textContent = item.kind === "association" ? "تفاصيل الجمعية" : "تفاصيل التقسيط";
+  el("commitmentDetailTitle").textContent = item.name;
+  el("commitmentDetailSummary").innerHTML = `
     <div><span>القسط الشهري</span><strong>${formatMoney(item.monthlyAmount)}</strong></div>
     <div><span>مسدد / المتبقي</span><strong>${paid} / ${remaining} شهر</strong></div>
     <div><span>يخلص في</span><strong>${calculateEndMonth(item.startMonth, item.totalMonths)}</strong></div>
     <div><span>يوم السداد</span><strong>يوم ${Number(item.dueDay) || 1} من كل شهر</strong></div>
   `;
+  el("commitmentDetailSchedule").innerHTML = schedule.map((month) => {
+    const isPaid = paidSchedule.includes(month);
+    return `
+      <article class="detail-month-card ${isPaid ? "paid" : ""}">
+        <div>
+          <h3>${monthName(month)}</h3>
+          <p>${formatMoney(item.monthlyAmount)}</p>
+          ${isPaid
+            ? `<label class="schedule-month-date"><span>تاريخ السداد</span><input type="date" value="${paidDates[month] || ""}" data-detail-payment-date="${month}" /></label>`
+            : `<span class="detail-month-status">غير مسدد</span>`}
+        </div>
+        ${isPaid
+          ? `<span class="detail-month-status paid">✓ تم السداد</span>`
+          : `<button type="button" class="pay-month-schedule" data-detail-confirm-payment="${month}">تأكيد سداد الشهر</button>`}
+      </article>
+    `;
+  }).join("");
+  el("commitmentDetailSchedule").dataset.commitmentId = id;
 
-  el("monthSchedule").innerHTML = schedule.map((month) => `
-    <div>
-      <label class="month-check ${paidSchedule.includes(month) ? "paid" : ""}">
-        <input type="checkbox" data-schedule-month="${month}" ${paidSchedule.includes(month) ? "checked" : ""} />
-        <span class="month-check-box">✓</span>
-        <span>${monthName(month)}</span>
-      </label>
-      ${paidSchedule.includes(month) ? `
-        <label class="schedule-month-date">
-          <span>تاريخ التسديد</span>
-          <input type="date" value="${paidDates[month] || ""}" data-payment-date="${month}" />
-        </label>
-      ` : `
-        <button type="button" class="pay-month-schedule" data-confirm-payment="${month}">تسجيل تسديد الشهر</button>
-      `}
-    </div>
-  `).join("");
-  el("monthSchedule").dataset.commitmentId = id;
-  el("commitmentDetailsModal").hidden = false;
+  document.querySelectorAll(".app-view").forEach((panel) => panel.hidden = true);
+  el("commitmentDetailPage").hidden = false;
+  document.querySelectorAll(".nav-item").forEach((button) => button.classList.remove("active"));
+  const nav = document.querySelector(`[data-nav-view="${item.kind === "association" ? "associations" : "installments"}"]`);
+  if (nav) nav.classList.add("active");
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 el("closeCommitmentDetails").addEventListener("click", () => {
@@ -850,6 +854,31 @@ el("monthSchedule").addEventListener("click", (event) => {
   if (item) openPaymentModal(item.id, button.dataset.confirmPayment);
 });
 
+el("commitmentDetailSchedule").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-detail-confirm-payment]");
+  if (!button) return;
+  const item = commitments.find((entry) => entry.id === el("commitmentDetailSchedule").dataset.commitmentId);
+  if (item) openPaymentModal(item.id, button.dataset.detailConfirmPayment);
+});
+
+el("commitmentDetailSchedule").addEventListener("change", (event) => {
+  const dateInput = event.target.closest("[data-detail-payment-date]");
+  if (!dateInput) return;
+  const item = commitments.find((entry) => entry.id === el("commitmentDetailSchedule").dataset.commitmentId);
+  if (!item) return;
+  item.paidDates = item.paidDates || {};
+  item.paidDates[dateInput.dataset.detailPaymentDate] = dateInput.value;
+  syncCommitmentExpense(item, dateInput.dataset.detailPaymentDate, true, dateInput.value);
+  saveCommitments();
+  saveTransactions();
+  render();
+});
+
+el("backFromCommitment").addEventListener("click", () => {
+  const active = document.querySelector("[data-nav-view].active");
+  showAppView(active?.dataset.navView || "installments");
+});
+
 const storeModal = el("storeModal");
 const storeItemForm = el("storeItemForm");
 const storeMovementModal = el("storeMovementModal");
@@ -900,14 +929,14 @@ function openStoreDetails(id) {
   const item = storeItems.find((entry) => entry.id === id);
   if (!item) return;
   activeStoreId = id;
-  el("storeDetailsTitle").textContent = item.name;
-  el("storeDetailsSummary").innerHTML = `
+  el("storeDetailTitle").textContent = item.name;
+  el("storeDetailSummary").innerHTML = `
     <div><span>الكمية المتاحة</span><strong>${item.quantity} ${item.unit}</strong></div>
     <div><span>عدد الحركات</span><strong>${(item.movements || []).length}</strong></div>
   `;
 
   const movements = [...(item.movements || [])].sort((a, b) => b.date.localeCompare(a.date));
-  el("storeHistory").innerHTML = movements.length
+  el("storeDetailHistory").innerHTML = movements.length
     ? movements.map((movement) => `
       <div class="store-history-item ${movement.type}">
         <div>
@@ -918,8 +947,12 @@ function openStoreDetails(id) {
       </div>
     `).join("")
     : `<div class="commitment-empty">لا توجد حركات مسجلة لهذا الصنف</div>`;
-
-  el("storeDetailsModal").hidden = false;
+  document.querySelectorAll(".app-view").forEach((panel) => panel.hidden = true);
+  el("storeDetailPage").hidden = false;
+  document.querySelectorAll(".nav-item").forEach((button) => button.classList.remove("active"));
+  const nav = document.querySelector('[data-nav-view="store"]');
+  if (nav) nav.classList.add("active");
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 el("closeStoreDetails").addEventListener("click", () => el("storeDetailsModal").hidden = true);
@@ -941,8 +974,10 @@ function openActiveStoreMovement(movement) {
   storeMovementModal.hidden = false;
 }
 
-el("storeDetailsIn").addEventListener("click", () => openActiveStoreMovement("in"));
-el("storeDetailsOut").addEventListener("click", () => openActiveStoreMovement("out"));
+el("storeDetailIn").addEventListener("click", () => openActiveStoreMovement("in"));
+el("storeDetailOut").addEventListener("click", () => openActiveStoreMovement("out"));
+
+el("backFromStore").addEventListener("click", () => showAppView("store"));
 
 el("storeList").addEventListener("click", (event) => {
   const detailsButton = event.target.closest("[data-store-details]");

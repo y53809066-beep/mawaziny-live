@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=20261225-1557" />
+    <link rel="stylesheet" href="styles.css?v=20261225-1605" />
   </head>
   <body>
     <aside class="sidebar">
@@ -266,6 +266,26 @@
         <div class="store-list" id="storeList"></div>
       </section>
 
+      <section class="panel store-detail-page app-view" id="storeDetailPage" data-view-panel="storeDetail">
+        <div class="detail-page-heading">
+          <button class="back-btn" id="backFromStore">→ رجوع للمخزن</button>
+          <div>
+            <p class="eyebrow">تفاصيل الصنف</p>
+            <h1 id="storeDetailTitle">اسم الصنف</h1>
+          </div>
+        </div>
+        <div class="store-details-summary" id="storeDetailSummary"></div>
+        <div class="store-detail-actions">
+          <button class="secondary-btn" id="storeDetailIn">+ إدخال كمية</button>
+          <button class="secondary-btn" id="storeDetailOut">- إخراج كمية</button>
+        </div>
+        <div class="detail-month-heading">
+          <h2>سجل حركات الصنف</h2>
+          <span>الإدخالات والإخرجات مرتبة بالأحدث</span>
+        </div>
+        <div class="store-history" id="storeDetailHistory"></div>
+      </section>
+
       <section class="commitments-section app-view" id="commitmentsSection" data-view-panel="installments associations">
         <article class="panel commitment-panel app-view" id="installments" data-view-panel="installments">
           <div class="panel-heading">
@@ -288,6 +308,22 @@
           </div>
           <div class="commitment-grid" id="associationsList"></div>
         </article>
+      </section>
+
+      <section class="panel commitment-detail-page app-view" id="commitmentDetailPage" data-view-panel="commitmentDetail">
+        <div class="detail-page-heading">
+          <button class="back-btn" id="backFromCommitment">→ رجوع للقائمة</button>
+          <div>
+            <p class="eyebrow" id="commitmentDetailEyebrow">تفاصيل الالتزام</p>
+            <h1 id="commitmentDetailTitle">اسم الالتزام</h1>
+          </div>
+        </div>
+        <div class="detail-summary" id="commitmentDetailSummary"></div>
+        <div class="detail-month-heading">
+          <h2>جدول الشهور والسداد</h2>
+          <span>المربع يمثل شهرًا؛ سجّل التسديد بتأكيد الدفعة وتاريخها</span>
+        </div>
+        <div class="detail-month-grid" id="commitmentDetailSchedule"></div>
       </section>
     </main>
 
@@ -502,6 +538,6 @@
       </div>
     </div>
 
-    <script src="app.js?v=20261225-1557"></script>
+    <script src="app.js?v=20261225-1605"></script>
   </body>
 </html>
