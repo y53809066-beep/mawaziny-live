@@ -139,13 +139,13 @@ body.sidebar-collapsed .sidebar-toggle svg { transform: rotate(180deg); }
   object-fit: cover;
 }
 
-nav { display: grid; gap: 7px; }
+nav { display: grid; gap: 5px; min-height: 0; overflow-y: auto; }
 .commitments-nav { display: grid; gap: 4px; margin-top: 3px; }
 .commitments-nav .nav-item { height: 40px; font-size: 12px; }
 
 .nav-item {
   width: 100%;
-  height: 48px;
+  height: 42px;
   border: 0;
   border-radius: 12px;
   background: transparent;
@@ -477,24 +477,25 @@ body.dark .secondary-btn { background: #191f38; color: #fff; }
 
 .commitments-section {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 18px;
   margin-top: 18px;
 }
 
 .commitment-panel { padding: 22px 24px; }
-.commitment-grid { display: grid; gap: 10px; margin-top: 16px; }
+.commitment-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 16px; }
 .commitment-card {
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 14px;
+  padding: 18px;
   background: #fcfcfe;
+  min-height: 190px;
 }
 
 body.dark .commitment-card { background: #11162a; }
 
 .commitment-card-header { display: flex; justify-content: space-between; gap: 10px; align-items: start; }
-.commitment-card h3 { margin: 0; font-size: 14px; }
+.commitment-card h3 { margin: 0; font-size: 16px; }
 .commitment-name-btn {
   border: 0;
   background: transparent;
@@ -509,7 +510,7 @@ body.dark .commitment-card { background: #11162a; }
 }
 .commitment-name-btn:hover { text-decoration-color: var(--blue); }
 .commitment-card-delete { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 18px; }
-.commitment-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 10px 0; }
+.commitment-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
 .commitment-meta span { color: var(--muted); font-size: 11px; }
 .commitment-meta strong { display: block; color: var(--text); font-size: 12px; margin-top: 2px; direction: ltr; }
 .commitment-progress { height: 7px; background: #edf0f7; border-radius: 10px; overflow: hidden; direction: ltr; }
@@ -768,6 +769,7 @@ body.dark .report-totals div { background: #11162a; }
   .report-totals { grid-template-columns: 1fr; }
   .monthly-report { padding-inline: 14px; }
   .commitments-section { grid-template-columns: 1fr; }
+  .commitment-grid { grid-template-columns: 1fr; }
   .details-summary { grid-template-columns: 1fr; }
   .month-schedule { grid-template-columns: repeat(2, 1fr); }
   .monthly-commitment-totals { grid-template-columns: 1fr; }

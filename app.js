@@ -28,14 +28,6 @@ let commitments = loadCommitments();
 let storeItems = loadStoreItems();
 let showAll = false;
 
-// Old versions could create commitment expenses automatically. Remove only
-// those generated records; user-entered expenses remain untouched.
-const generatedCommitmentExpenses = transactions.filter((item) => item.commitmentId);
-if (generatedCommitmentExpenses.length) {
-  transactions = transactions.filter((item) => !item.commitmentId);
-  saveTransactions();
-}
-
 const el = (id) => document.getElementById(id);
 const monthFilter = el("monthFilter");
 const modal = el("modal");
@@ -264,17 +256,6 @@ function calculateEndMonth(startMonth, totalMonths) {
 function renderCommitments() {
   renderCommitmentList("installment", "installmentsList");
   renderCommitmentList("association", "associationsList");
-  renderCommitmentsNav();
-}
-
-function renderCommitmentsNav() {
-  const nav = el("commitmentsNav");
-  nav.innerHTML = commitments.map((item) => `
-    <button class="nav-item" data-open-commitment="${item.id}" title="${item.kind === "association" ? "جمعية" : "تقسيط"}: ${escapeHtml(item.name)}">
-      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 11h4v2h-6V7h2v6Z"/></svg>
-      <span>${escapeHtml(item.name)}</span>
-    </button>
-  `).join("");
 }
 
 function renderCommitmentList(kind, listId) {
@@ -665,10 +646,6 @@ el("commitmentsSection").addEventListener("click", (event) => {
   if (openButton) openCommitmentDetails(openButton.dataset.openCommitment);
 });
 
-el("commitmentsNav").addEventListener("click", (event) => {
-  const openButton = event.target.closest("[data-open-commitment]");
-  if (openButton) openCommitmentDetails(openButton.dataset.openCommitment);
-});
 
 function getCommitmentSchedule(item) {
   const [year, month] = item.startMonth.split("-").map(Number);
@@ -822,7 +799,7 @@ el("monthSchedule").addEventListener("change", (event) => {
     item.paidDates = item.paidDates || {};
     item.paidDates[dateInput.dataset.paymentDate] = dateInput.value;
     saveCommitments();
-    syncCommitmentExpense(item, dateInput.dataset.paymentDate, true, dateInput.value);
+    syncCommitmentExpense(item, dateInput.dataset.paymentDate, true, dateInput.value, true);
     render();
     return;
   }
@@ -868,7 +845,7 @@ el("commitmentDetailSchedule").addEventListener("change", (event) => {
   if (!item) return;
   item.paidDates = item.paidDates || {};
   item.paidDates[dateInput.dataset.detailPaymentDate] = dateInput.value;
-  syncCommitmentExpense(item, dateInput.dataset.detailPaymentDate, true, dateInput.value);
+  syncCommitmentExpense(item, dateInput.dataset.detailPaymentDate, true, dateInput.value, true);
   saveCommitments();
   saveTransactions();
   render();
