@@ -1,5 +1,6 @@
 const STORAGE_KEY = "mawaziny-transactions-v1";
 const COMMITMENTS_KEY = "mawaziny-commitments-v1";
+const STORE_KEY = "mawaziny-store-v1";
 
 const categories = {
   income: [
@@ -16,12 +17,15 @@ const categories = {
     { name: "صحة", color: "#61a9ca" },
     { name: "ترفيه", color: "#d77fa7" },
     { name: "تسوق", color: "#7cb69a" },
+    { name: "أقساط", color: "#5d75ce" },
+    { name: "جمعيات", color: "#d77fa7" },
     { name: "أخرى", color: "#aab0c2" }
   ]
 };
 
 let transactions = loadTransactions();
 let commitments = loadCommitments();
+let storeItems = loadStoreItems();
 let showAll = false;
 
 const el = (id) => document.getElementById(id);
@@ -70,6 +74,18 @@ function createPaidSchedule(startMonth, paidMonths) {
 
 function saveCommitments() {
   localStorage.setItem(COMMITMENTS_KEY, JSON.stringify(commitments));
+}
+
+function loadStoreItems() {
+  try {
+    return JSON.parse(localStorage.getItem(STORE_KEY)) || [];
+  } catch {
+    return [];
+  }
+}
+
+function saveStoreItems() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(storeItems));
 }
 
 function formatMoney(amount) {
@@ -157,6 +173,8 @@ function render() {
   renderCommitments();
   renderMonthlyCommitments();
   renderCommitmentAlert();
+  renderExpensesSection(items);
+  renderStore();
 }
 
 function renderMonthlyReport(items, income, expense, savings) {
@@ -285,6 +303,50 @@ function renderCommitmentList(kind, listId) {
       </article>
     `;
   }).join("") : `<div class="commitment-empty">لا توجد بيانات بعد</div>`;
+}
+
+function renderExpensesSection(items) {
+  const expenses = items.filter((item) => item.type === "expense");
+  const body = el("expensesBody");
+  body.innerHTML = expenses.map((item) => `
+    <tr>
+      <td>${escapeHtml(item.title)}</td>
+      <td>${item.category}</td>
+      <td>${formatDate(item.date)}</td>
+      <td class="amount-expense">- ${formatMoney(item.amount)}</td>
+      <td><button class="delete-btn" data-delete-expense="${item.id}" aria-label="حذف">×</button></td>
+    </tr>
+  `).join("");
+  el("expensesEmpty").hidden = expenses.length > 0;
+  body.closest("table").hidden = expenses.length === 0;
+}
+
+function renderStore() {
+  const list = el("storeList");
+  const totalKinds = storeItems.length;
+  const totalUnits = storeItems.reduce((sum, item) => sum + Number(item.quantity), 0);
+
+  el("storeSummary").innerHTML = `
+    <div><span>عدد الأصناف</span><strong>${totalKinds}</strong></div>
+    <div><span>إجمالي الكميات</span><strong>${totalUnits}</strong></div>
+    <div><span>حركات المخزن</span><strong>${storeItems.reduce((sum, item) => sum + (item.movements || []).length, 0)}</strong></div>
+  `;
+
+  list.innerHTML = storeItems.length
+    ? storeItems.map((item) => `
+      <article class="store-card">
+        <div class="store-card-header">
+          <h3>${escapeHtml(item.name)}</h3>
+          <button class="store-delete" data-delete-store="${item.id}" aria-label="حذف الصنف">×</button>
+        </div>
+        <div class="store-quantity">${item.quantity} <span>${item.unit}</span></div>
+        <div class="store-actions">
+          <button data-store-move="${item.id}" data-movement="in">+ إدخال</button>
+          <button data-store-move="${item.id}" data-movement="out">- إخراج</button>
+        </div>
+      </article>
+    `).join("")
+    : `<div class="commitment-empty" style="grid-column:1/-1">لا توجد أصناف في المخزن</div>`;
 }
 
 function renderMonthlyCommitments() {
@@ -448,6 +510,14 @@ el("transactionsBody").addEventListener("click", (event) => {
   render();
 });
 
+el("expensesBody").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-delete-expense]");
+  if (!button) return;
+  transactions = transactions.filter((item) => item.id !== button.dataset.deleteExpense);
+  saveTransactions();
+  render();
+});
+
 el("showAll").addEventListener("click", () => {
   showAll = !showAll;
   render();
@@ -457,8 +527,10 @@ el("resetData").addEventListener("click", () => {
   if (!confirm("هل تريد حذف جميع الحركات المالية؟")) return;
   transactions = [];
   commitments = [];
+  storeItems = [];
   saveTransactions();
   saveCommitments();
+  saveStoreItems();
   render();
 });
 
@@ -581,6 +653,10 @@ el("commitmentsSection").addEventListener("click", (event) => {
       if (nextMonth) {
         item.paidSchedule = [...(item.paidSchedule || []), nextMonth];
         item.paidMonths = item.paidSchedule.length;
+        item.paidDates = item.paidDates || {};
+        item.paidDates[nextMonth] =
+          nextMonth + "-" + String(Number(item.dueDay) || 1).padStart(2, "0");
+        syncCommitmentExpense(item, nextMonth, true, item.paidDates[nextMonth]);
       }
       saveCommitments();
       render();
@@ -601,6 +677,37 @@ function getCommitmentSchedule(item) {
     const date = new Date(year, month - 1 + index, 1);
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
   });
+}
+
+function syncCommitmentExpense(item, month, isPaid, paymentDate) {
+  const existing = transactions.find((entry) =>
+    entry.commitmentId === item.id && entry.paidMonth === month
+  );
+
+  if (!isPaid) {
+    if (existing) {
+      transactions = transactions.filter((entry) => entry.id !== existing.id);
+      saveTransactions();
+    }
+    return;
+  }
+
+  const transaction = {
+    commitmentId: item.id,
+    paidMonth: month,
+    type: "expense",
+    title: item.name + " - " + (item.kind === "association" ? "جمعية" : "قسط"),
+    amount: item.monthlyAmount,
+    date: paymentDate || month + "-01",
+    category: item.kind === "association" ? "جمعيات" : "أقساط"
+  };
+
+  if (existing) {
+    Object.assign(existing, transaction);
+  } else {
+    transactions.push({ id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), ...transaction });
+  }
+  saveTransactions();
 }
 
 function openCommitmentDetails(id) {
@@ -660,6 +767,7 @@ el("monthSchedule").addEventListener("change", (event) => {
   if (dateInput) {
     item.paidDates = item.paidDates || {};
     item.paidDates[dateInput.dataset.paymentDate] = dateInput.value;
+    syncCommitmentExpense(item, dateInput.dataset.paymentDate, true, dateInput.value);
     saveCommitments();
     render();
     return;
@@ -677,9 +785,16 @@ el("monthSchedule").addEventListener("change", (event) => {
       item.paidDates[checkbox.dataset.scheduleMonth] =
         checkbox.dataset.scheduleMonth + "-" + dueDay;
     }
+    syncCommitmentExpense(
+      item,
+      checkbox.dataset.scheduleMonth,
+      true,
+      item.paidDates[checkbox.dataset.scheduleMonth]
+    );
   } else {
     paidSchedule = paidSchedule.filter((month) => month !== checkbox.dataset.scheduleMonth);
     if (item.paidDates) delete item.paidDates[checkbox.dataset.scheduleMonth];
+    syncCommitmentExpense(item, checkbox.dataset.scheduleMonth, false);
   }
   item.paidSchedule = paidSchedule;
   item.paidMonths = item.paidSchedule.length;
@@ -688,6 +803,107 @@ el("monthSchedule").addEventListener("change", (event) => {
   checkbox.closest(".month-check").classList.toggle("paid", checkbox.checked);
   render();
   openCommitmentDetails(item.id);
+});
+
+const storeModal = el("storeModal");
+const storeItemForm = el("storeItemForm");
+const storeMovementModal = el("storeMovementModal");
+const storeMovementForm = el("storeMovementForm");
+
+el("openStoreModal").addEventListener("click", () => {
+  storeItemForm.reset();
+  storeItemForm.elements.id.value = "";
+  el("storeModalTitle").textContent = "إضافة صنف للمخزن";
+  storeModal.hidden = false;
+  storeItemForm.elements.name.focus();
+});
+
+el("closeStoreModal").addEventListener("click", () => storeModal.hidden = true);
+storeModal.addEventListener("click", (event) => {
+  if (event.target === storeModal) storeModal.hidden = true;
+});
+
+storeItemForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const data = new FormData(storeItemForm);
+  const id = data.get("id");
+  const name = data.get("name").trim();
+  const quantity = Number(data.get("quantity"));
+  const unit = data.get("unit");
+
+  if (!name || quantity < 0) return;
+  if (id) {
+    const item = storeItems.find((entry) => entry.id === id);
+    if (item) Object.assign(item, { name, quantity, unit });
+  } else {
+    storeItems.push({
+      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+      name,
+      quantity,
+      unit,
+      movements: []
+    });
+  }
+  saveStoreItems();
+  storeModal.hidden = true;
+  renderStore();
+});
+
+el("storeList").addEventListener("click", (event) => {
+  const deleteButton = event.target.closest("[data-delete-store]");
+  if (deleteButton) {
+    if (!confirm("هل تريد حذف هذا الصنف وحركاته؟")) return;
+    storeItems = storeItems.filter((item) => item.id !== deleteButton.dataset.deleteStore);
+    saveStoreItems();
+    renderStore();
+    return;
+  }
+
+  const moveButton = event.target.closest("[data-store-move]");
+  if (moveButton) {
+    const item = storeItems.find((entry) => entry.id === moveButton.dataset.storeMove);
+    if (!item) return;
+    storeMovementForm.reset();
+    storeMovementForm.elements.id.value = item.id;
+    storeMovementForm.elements.movement.value = moveButton.dataset.movement;
+    const today = new Date();
+    storeMovementForm.elements.date.value =
+      new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    el("storeMovementTitle").textContent = `${item.name}: إدخال أو إخراج`;
+    storeMovementModal.hidden = false;
+  }
+});
+
+el("closeStoreMovementModal").addEventListener("click", () => storeMovementModal.hidden = true);
+storeMovementModal.addEventListener("click", (event) => {
+  if (event.target === storeMovementModal) storeMovementModal.hidden = true;
+});
+
+storeMovementForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const data = new FormData(storeMovementForm);
+  const item = storeItems.find((entry) => entry.id === data.get("id"));
+  const quantity = Number(data.get("quantity"));
+  if (!item || quantity <= 0) return;
+
+  if (data.get("movement") === "out" && quantity > item.quantity) {
+    alert("الكمية المطلوبة أكبر من المتاح في المخزن");
+    return;
+  }
+
+  item.quantity = data.get("movement") === "in"
+    ? item.quantity + quantity
+    : item.quantity - quantity;
+  item.movements = item.movements || [];
+  item.movements.push({
+    type: data.get("movement"),
+    quantity,
+    date: data.get("date"),
+    note: data.get("note").trim()
+  });
+  saveStoreItems();
+  storeMovementModal.hidden = true;
+  renderStore();
   renderMonthlyCommitments();
 });
 
