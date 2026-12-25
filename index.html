@@ -19,7 +19,7 @@
         <span>ميزانيتي</span>
       </div>
       <nav>
-        <button class="nav-item active" data-view="dashboard">
+        <button class="nav-item active" data-nav-view="dashboard">
           <svg viewBox="0 0 24 24"><path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z"/></svg>
           <span>الرئيسية</span>
         </button>
@@ -31,27 +31,27 @@
           <svg viewBox="0 0 24 24"><path d="M12 21V3m6 12-6 6-6-6M5 3h14v5H5V3Z"/></svg>
           <span>إضافة مصروف</span>
         </button>
-        <button class="nav-item" data-view="transactions">
+        <button class="nav-item" data-nav-view="dashboardTransactions">
           <svg viewBox="0 0 24 24"><path d="M3 6h18v12H3V6Zm2 2v8h14V8H5Zm2 2h4v2H7v-2Zm6 0h4v2h-4v-2Z"/></svg>
           <span>الحركات</span>
         </button>
-        <button class="nav-item" data-section="expensesSection">
+        <button class="nav-item" data-nav-view="expenses">
           <svg viewBox="0 0 24 24"><path d="M12 21V3m6 12-6 6-6-6M5 3h14v5H5V3Z"/></svg>
           <span>المصروفات</span>
         </button>
-        <button class="nav-item" data-section="installments">
+        <button class="nav-item" data-nav-view="installments">
           <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4V5Zm3 4h10M7 13h4m3 0h3"/></svg>
           <span>التقسيط</span>
         </button>
-        <button class="nav-item" data-section="associations">
+        <button class="nav-item" data-nav-view="associations">
           <svg viewBox="0 0 24 24"><path d="M7 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm10 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 19v-2a5 5 0 0 1 10 0v2H2Zm12 0v-2a5 5 0 0 1 8 0v2h-8Z"/></svg>
           <span>الجمعيات</span>
         </button>
-        <button class="nav-item" data-section="monthlyCommitments">
+        <button class="nav-item" data-nav-view="monthlyCommitments">
           <svg viewBox="0 0 24 24"><path d="M4 5h16v15H4V5Zm3-3v6m10-6v6M4 10h16M7 13h3v3H7v-3Zm7 0h3v3h-3v-3Z"/></svg>
           <span>مصاريف الشهر</span>
         </button>
-        <button class="nav-item" data-section="homeStore">
+        <button class="nav-item" data-nav-view="store">
           <svg viewBox="0 0 24 24"><path d="M3 9l9-6 9 6v11H3V9Zm4 3h3v5H7v-5Zm6 0h4v8h-4v-8Z"/></svg>
           <span>المخزن المنزلي</span>
         </button>
@@ -90,7 +90,7 @@
 
       <section class="commitment-alert" id="commitmentAlert" hidden></section>
 
-      <section class="summary-grid">
+      <section class="summary-grid app-view" data-view-panel="dashboard dashboardTransactions monthlyCommitments">
         <article class="summary-card income-card">
           <div class="card-icon">
             <svg viewBox="0 0 24 24"><path d="M12 3v18m6-12-6-6-6 6M5 16h14v5H5v-5Z"/></svg>
@@ -123,7 +123,7 @@
         </article>
       </section>
 
-      <section class="content-grid">
+      <section class="content-grid app-view" data-view-panel="dashboard">
         <article class="panel chart-panel">
           <div class="panel-heading">
             <div>
@@ -158,7 +158,7 @@
         </article>
       </section>
 
-      <section class="panel transactions-panel" id="transactionsSection">
+      <section class="panel transactions-panel app-view" id="transactionsSection" data-view-panel="dashboard dashboardTransactions">
         <div class="panel-heading">
           <div>
             <p class="eyebrow">آخر السجلات</p>
@@ -188,7 +188,7 @@
         </div>
       </section>
 
-      <section class="panel expenses-section" id="expensesSection">
+      <section class="panel expenses-section app-view" id="expensesSection" data-view-panel="expenses">
         <div class="panel-heading">
           <div>
             <p class="eyebrow">سجل المصروفات فقط</p>
@@ -207,7 +207,7 @@
         </div>
       </section>
 
-      <section class="panel monthly-report" id="monthlyReport">
+      <section class="panel monthly-report app-view" id="monthlyReport" data-view-panel="dashboardTransactions">
         <div class="panel-heading report-heading">
           <div>
             <p class="eyebrow">بيان تفصيلي</p>
@@ -239,7 +239,7 @@
         </div>
       </section>
 
-      <section class="panel monthly-commitments" id="monthlyCommitments">
+      <section class="panel monthly-commitments app-view" id="monthlyCommitments" data-view-panel="monthlyCommitments">
         <div class="panel-heading">
           <div>
             <p class="eyebrow">مصاريف الأقساط والجمعيات</p>
@@ -254,7 +254,7 @@
         <div class="monthly-commitment-list" id="monthlyCommitmentList"></div>
       </section>
 
-      <section class="panel home-store" id="homeStore">
+      <section class="panel home-store app-view" id="homeStore" data-view-panel="store">
         <div class="panel-heading">
           <div>
             <p class="eyebrow">إدخال وإخراج الأصناف</p>
@@ -266,8 +266,8 @@
         <div class="store-list" id="storeList"></div>
       </section>
 
-      <section class="commitments-section" id="commitmentsSection">
-        <article class="panel commitment-panel" id="installments">
+      <section class="commitments-section app-view" id="commitmentsSection" data-view-panel="installments associations">
+        <article class="panel commitment-panel app-view" id="installments" data-view-panel="installments">
           <div class="panel-heading">
             <div>
               <p class="eyebrow">شركات التقسيط</p>
@@ -278,7 +278,7 @@
           <div class="commitment-grid" id="installmentsList"></div>
         </article>
 
-        <article class="panel commitment-panel" id="associations">
+        <article class="panel commitment-panel app-view" id="associations" data-view-panel="associations">
           <div class="panel-heading">
             <div>
               <p class="eyebrow">اشتراكات وجمعيات</p>
@@ -459,6 +459,24 @@
           </label>
           <button class="submit-btn" type="submit">تسجيل الحركة</button>
         </form>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="storeDetailsModal" hidden>
+      <div class="modal store-details-modal" role="dialog" aria-modal="true" aria-labelledby="storeDetailsTitle">
+        <div class="modal-heading">
+          <div>
+            <p class="eyebrow">تفاصيل المخزن</p>
+            <h2 id="storeDetailsTitle">صنف المخزن</h2>
+          </div>
+          <button class="icon-btn" id="closeStoreDetails" aria-label="إغلاق">×</button>
+        </div>
+        <div class="store-details-summary" id="storeDetailsSummary"></div>
+        <div class="store-history" id="storeHistory"></div>
+        <div class="store-details-actions">
+          <button class="secondary-btn" id="storeDetailsIn">+ إدخال</button>
+          <button class="secondary-btn" id="storeDetailsOut">- إخراج</button>
+        </div>
       </div>
     </div>
 

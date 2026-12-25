@@ -336,7 +336,7 @@ function renderStore() {
     ? storeItems.map((item) => `
       <article class="store-card">
         <div class="store-card-header">
-          <h3>${escapeHtml(item.name)}</h3>
+          <h3><button class="commitment-name-btn" data-store-details="${item.id}">${escapeHtml(item.name)}</button></h3>
           <button class="store-delete" data-delete-store="${item.id}" aria-label="حذف الصنف">×</button>
         </div>
         <div class="store-quantity">${item.quantity} <span>${item.unit}</span></div>
@@ -534,29 +534,30 @@ el("resetData").addEventListener("click", () => {
   render();
 });
 
-document.querySelectorAll(".nav-item[data-view]").forEach((button) => {
-  button.addEventListener("click", () => {
-    document.querySelectorAll(".nav-item[data-view]").forEach((item) => item.classList.remove("active"));
-    button.classList.add("active");
-    if (button.dataset.view === "transactions") {
-      el("transactionsSection").scrollIntoView({ behavior: "smooth" });
-    } else {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
+function showAppView(view) {
+  document.querySelectorAll(".nav-item").forEach((item) => item.classList.remove("active"));
+
+  document.querySelectorAll("[data-nav-view]").forEach((button) => {
+    if (button.dataset.navView === view) button.classList.add("active");
   });
+
+  document.querySelectorAll(".app-view").forEach((panel) => {
+    const panels = (panel.dataset.viewPanel || "").split(" ");
+    panel.hidden = !panels.includes(view);
+  });
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  localStorage.setItem("mawaziny-current-view", view);
+}
+
+document.querySelectorAll("[data-nav-view]").forEach((button) => {
+  button.addEventListener("click", () => showAppView(button.dataset.navView));
 });
 
 document.querySelectorAll(".nav-item[data-open]").forEach((button) => {
   button.addEventListener("click", () => openTransactionModal(button.dataset.open));
 });
 
-document.querySelectorAll(".nav-item[data-section]").forEach((button) => {
-  button.addEventListener("click", () => {
-    document.querySelectorAll(".nav-item").forEach((item) => item.classList.remove("active"));
-    button.classList.add("active");
-    el(button.dataset.section).scrollIntoView({ behavior: "smooth", block: "start" });
-  });
-});
 
 const themeToggle = el("themeToggle");
 
@@ -849,7 +850,63 @@ storeItemForm.addEventListener("submit", (event) => {
   renderStore();
 });
 
+let activeStoreId = null;
+
+function openStoreDetails(id) {
+  const item = storeItems.find((entry) => entry.id === id);
+  if (!item) return;
+  activeStoreId = id;
+  el("storeDetailsTitle").textContent = item.name;
+  el("storeDetailsSummary").innerHTML = `
+    <div><span>الكمية المتاحة</span><strong>${item.quantity} ${item.unit}</strong></div>
+    <div><span>عدد الحركات</span><strong>${(item.movements || []).length}</strong></div>
+  `;
+
+  const movements = [...(item.movements || [])].sort((a, b) => b.date.localeCompare(a.date));
+  el("storeHistory").innerHTML = movements.length
+    ? movements.map((movement) => `
+      <div class="store-history-item ${movement.type}">
+        <div>
+          <strong>${movement.type === "in" ? "إدخال" : "إخراج"} ${movement.quantity} ${item.unit}</strong>
+          ${movement.note ? `<span><br>${escapeHtml(movement.note)}</span>` : ""}
+        </div>
+        <span>${formatDate(movement.date)}</span>
+      </div>
+    `).join("")
+    : `<div class="commitment-empty">لا توجد حركات مسجلة لهذا الصنف</div>`;
+
+  el("storeDetailsModal").hidden = false;
+}
+
+el("closeStoreDetails").addEventListener("click", () => el("storeDetailsModal").hidden = true);
+el("storeDetailsModal").addEventListener("click", (event) => {
+  if (event.target === el("storeDetailsModal")) el("storeDetailsModal").hidden = true;
+});
+
+function openActiveStoreMovement(movement) {
+  const item = storeItems.find((entry) => entry.id === activeStoreId);
+  if (!item) return;
+  el("storeDetailsModal").hidden = true;
+  storeMovementForm.reset();
+  storeMovementForm.elements.id.value = item.id;
+  storeMovementForm.elements.movement.value = movement;
+  const today = new Date();
+  storeMovementForm.elements.date.value =
+    new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  el("storeMovementTitle").textContent = `${item.name}: إدخال أو إخراج`;
+  storeMovementModal.hidden = false;
+}
+
+el("storeDetailsIn").addEventListener("click", () => openActiveStoreMovement("in"));
+el("storeDetailsOut").addEventListener("click", () => openActiveStoreMovement("out"));
+
 el("storeList").addEventListener("click", (event) => {
+  const detailsButton = event.target.closest("[data-store-details]");
+  if (detailsButton) {
+    openStoreDetails(detailsButton.dataset.storeDetails);
+    return;
+  }
+
   const deleteButton = event.target.closest("[data-delete-store]");
   if (deleteButton) {
     if (!confirm("هل تريد حذف هذا الصنف وحركاته؟")) return;
@@ -931,3 +988,4 @@ updateCategoryOptions("income");
 applyTheme(localStorage.getItem("mawaziny-theme") === "dark" ? "dark" : "light");
 applySidebarState(localStorage.getItem("mawaziny-sidebar") === "collapsed");
 render();
+showAppView(localStorage.getItem("mawaziny-current-view") || "dashboard");
