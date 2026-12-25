@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ميزانيتي</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <aside class="sidebar">
+      <button class="sidebar-toggle" id="sidebarToggle" aria-label="طي القائمة الجانبية" title="طي القائمة">
+        <svg viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7 1.5-1.5-5.5-5.5 5.5-5.5Z"/></svg>
+      </button>
+      <div class="brand">
+        <div class="brand-mark">م</div>
+        <span>ميزانيتي</span>
+      </div>
+      <nav>
+        <button class="nav-item active" data-view="dashboard">
+          <svg viewBox="0 0 24 24"><path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z"/></svg>
+          <span>الرئيسية</span>
+        </button>
+        <button class="nav-item" data-open="income">
+          <svg viewBox="0 0 24 24"><path d="M12 3v18m6-12-6-6-6 6M5 16h14v5H5v-5Z"/></svg>
+          <span>إضافة دخل</span>
+        </button>
+        <button class="nav-item" data-open="expense">
+          <svg viewBox="0 0 24 24"><path d="M12 21V3m6 12-6 6-6-6M5 3h14v5H5V3Z"/></svg>
+          <span>إضافة مصروف</span>
+        </button>
+        <button class="nav-item" data-view="transactions">
+          <svg viewBox="0 0 24 24"><path d="M3 6h18v12H3V6Zm2 2v8h14V8H5Zm2 2h4v2H7v-2Zm6 0h4v2h-4v-2Z"/></svg>
+          <span>الحركات</span>
+        </button>
+        <button class="nav-item" data-section="installments">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4V5Zm3 4h10M7 13h4m3 0h3"/></svg>
+          <span>التقسيط</span>
+        </button>
+        <button class="nav-item" data-section="associations">
+          <svg viewBox="0 0 24 24"><path d="M7 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm10 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 19v-2a5 5 0 0 1 10 0v2H2Zm12 0v-2a5 5 0 0 1 8 0v2h-8Z"/></svg>
+          <span>الجمعيات</span>
+        </button>
+        <button class="nav-item" data-section="monthlyCommitments">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16v15H4V5Zm3-3v6m10-6v6M4 10h16M7 13h3v3H7v-3Zm7 0h3v3h-3v-3Z"/></svg>
+          <span>مصاريف الشهر</span>
+        </button>
+        <div class="commitments-nav" id="commitmentsNav"></div>
+      </nav>
+      <div class="sidebar-bottom">
+        <button class="nav-item" id="themeToggle" aria-label="تغيير وضع الألوان">
+          <svg class="theme-icon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.4-.2-.7-.6-.8-.4-.1-.8.1-.9.5A7 7 0 0 1 12 18V3Z"/></svg>
+          <span>الوضع الغامق</span>
+        </button>
+        <button class="nav-item settings" id="resetData">
+          <svg viewBox="0 0 24 24"><path d="M12 15.5A3.5 3.5 0 1 0 12 8a3.5 3.5 0 0 0 0 7.5Zm7.4-2.1.1-1.4-.1-1.4 2-1.5-2-3.4-2.5 1a7 7 0 0 0-2.4-1.4L14.2 2h-4l-.4 2.9a7 7 0 0 0-2.4 1.4l-2.5-1-2 3.4 2 1.5-.1 1.4.1 1.4-2 1.5 2 3.4 2.5-1a7 7 0 0 0 2.4 1.4l.4 2.9h4l.4-2.9a7 7 0 0 0 2.4-1.4l2.5 1 2-3.4-2.1-1.6Z"/></svg>
+          <span>إعادة البيانات</span>
+        </button>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="todayLabel"></p>
+          <h1>ملخصك المالي</h1>
+        </div>
+        <div class="top-actions">
+          <input type="month" id="monthFilter" aria-label="اختر الشهر" />
+          <button class="print-btn" id="printReport">
+            <svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H3v-7c0-1.1.9-2 2-2h14c1.1 0 2 .9 2 2v7h-3M6 14h12v7H6v-7Zm9-8H9v3h6V6Z"/></svg>
+            طباعة البيان
+          </button>
+          <button class="primary-btn" id="openModal">
+            <span>+</span>
+            إضافة حركة
+          </button>
+        </div>
+      </header>
+
+      <section class="summary-grid">
+        <article class="summary-card income-card">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 3v18m6-12-6-6-6 6M5 16h14v5H5v-5Z"/></svg>
+          </div>
+          <div>
+            <p>الدخل</p>
+            <strong id="incomeTotal">0 ج.م</strong>
+            <span>إجمالي هذا الشهر</span>
+          </div>
+        </article>
+        <article class="summary-card expense-card">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 21V3m6 12-6 6-6-6M5 3h14v5H5V3Z"/></svg>
+          </div>
+          <div>
+            <p>المصروفات</p>
+            <strong id="expenseTotal">0 ج.م</strong>
+            <span>إجمالي هذا الشهر</span>
+          </div>
+        </article>
+        <article class="summary-card savings-card">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4V7Zm4-3h8l3 3H5l3-3Zm2 7h4v3h-4v-3Z"/></svg>
+          </div>
+          <div>
+            <p>الادخار</p>
+            <strong id="savingsTotal">0 ج.م</strong>
+            <span>الدخل - المصروفات</span>
+          </div>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel chart-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">تحليل المصروفات</p>
+              <h2>حسب نوع الإنفاق</h2>
+            </div>
+          </div>
+          <div class="chart-layout">
+            <div class="donut" id="expenseChart">
+              <div class="donut-center">
+                <span>إجمالي المصروفات</span>
+                <strong id="chartTotal">0 ج.م</strong>
+              </div>
+            </div>
+            <div class="legend" id="categoryLegend"></div>
+          </div>
+        </article>
+
+        <article class="panel balance-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">صافي الشهر</p>
+              <h2>المتبقي لك</h2>
+            </div>
+          </div>
+          <div class="balance-ring">
+            <span id="balancePercent">0%</span>
+            <div class="progress-track"><div class="progress-value" id="balanceProgress"></div></div>
+          </div>
+          <strong class="balance-number" id="balanceTotal">0 ج.م</strong>
+          <p class="balance-copy" id="balanceCopy">أضف دخلك ومصروفاتك لبدء المتابعة</p>
+        </article>
+      </section>
+
+      <section class="panel transactions-panel" id="transactionsSection">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">آخر السجلات</p>
+            <h2>الحركات المالية</h2>
+          </div>
+          <button class="text-btn" id="showAll">عرض الكل</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>البيان</th>
+                <th>النوع</th>
+                <th>التصنيف</th>
+                <th>التاريخ</th>
+                <th>المبلغ</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="transactionsBody"></tbody>
+          </table>
+          <div class="empty-state" id="emptyState">
+            <div class="empty-icon">+</div>
+            <h3>لا توجد حركات بعد</h3>
+            <p>ابدأ بإضافة أول دخل أو مصروف لهذا الشهر</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel monthly-report" id="monthlyReport">
+        <div class="panel-heading report-heading">
+          <div>
+            <p class="eyebrow">بيان تفصيلي</p>
+            <h2 id="reportTitle">بيان شهر</h2>
+          </div>
+          <div class="report-total">
+            <span>صافي الشهر</span>
+            <strong id="reportNet">0 ج.م</strong>
+          </div>
+        </div>
+        <div class="report-totals">
+          <div><span>إجمالي الدخل</span><strong id="reportIncome">0 ج.م</strong></div>
+          <div><span>إجمالي المصروفات</span><strong id="reportExpense">0 ج.م</strong></div>
+          <div><span>عدد الحركات</span><strong id="reportCount">0</strong></div>
+        </div>
+        <div class="report-table-wrap">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>التاريخ</th>
+                <th>البيان</th>
+                <th>التصنيف</th>
+                <th>النوع</th>
+                <th>المبلغ</th>
+              </tr>
+            </thead>
+            <tbody id="reportBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel monthly-commitments" id="monthlyCommitments">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">مصاريف الأقساط والجمعيات</p>
+            <h2 id="monthlyCommitmentsTitle">مصاريف الشهر</h2>
+          </div>
+        </div>
+        <div class="monthly-commitment-totals">
+          <div><span>أقساط الشركات</span><strong id="monthlyInstallmentsTotal">0 ج.م</strong></div>
+          <div><span>اشتراكات الجمعيات</span><strong id="monthlyAssociationsTotal">0 ج.م</strong></div>
+          <div class="grand-total"><span id="monthlyCommitmentsGrandLabel">المتبقي للسداد</span><strong id="monthlyCommitmentsGrandTotal">0 ج.م</strong></div>
+        </div>
+        <div class="monthly-commitment-list" id="monthlyCommitmentList"></div>
+      </section>
+
+      <section class="commitments-section" id="commitmentsSection">
+        <article class="panel commitment-panel" id="installments">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">شركات التقسيط</p>
+              <h2>الأقساط الشهرية</h2>
+            </div>
+            <button class="secondary-btn" data-open-installment>+ إضافة تقسيط</button>
+          </div>
+          <div class="commitment-grid" id="installmentsList"></div>
+        </article>
+
+        <article class="panel commitment-panel" id="associations">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">اشتراكات وجمعيات</p>
+              <h2>الجمعيات الشهرية</h2>
+            </div>
+            <button class="secondary-btn" data-open-association>+ إضافة جمعية</button>
+          </div>
+          <div class="commitment-grid" id="associationsList"></div>
+        </article>
+      </section>
+    </main>
+
+    <div class="modal-backdrop" id="modal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-heading">
+          <div>
+            <p class="eyebrow">حركة جديدة</p>
+            <h2 id="modalTitle">إضافة سجل مالي</h2>
+          </div>
+          <button class="icon-btn" id="closeModal" aria-label="إغلاق">×</button>
+        </div>
+        <form id="transactionForm">
+          <div class="type-toggle">
+            <label>
+              <input type="radio" name="type" value="income" checked />
+              <span>دخل</span>
+            </label>
+            <label>
+              <input type="radio" name="type" value="expense" />
+              <span>مصروف</span>
+            </label>
+          </div>
+          <label class="field">
+            <span id="titleLabel">البيان</span>
+            <input type="text" name="title" id="titleInput" placeholder="مثال: راتب أو سوق" required />
+          </label>
+          <div class="form-row">
+            <label class="field">
+              <span>المبلغ</span>
+              <input type="number" name="amount" min="0.01" step="0.01" placeholder="0.00" required />
+            </label>
+            <label class="field">
+              <span>التاريخ</span>
+              <input type="date" name="date" required />
+            </label>
+          </div>
+          <label class="field">
+            <span>التصنيف</span>
+            <select name="category" id="categorySelect"></select>
+          </label>
+          <button class="submit-btn" type="submit">حفظ الحركة</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="commitmentModal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="commitmentModalTitle">
+        <div class="modal-heading">
+          <div>
+            <p class="eyebrow">بيانات الالتزام</p>
+            <h2 id="commitmentModalTitle">إضافة تقسيط</h2>
+          </div>
+          <button class="icon-btn" id="closeCommitmentModal" aria-label="إغلاق">×</button>
+        </div>
+        <form id="commitmentForm">
+          <input type="hidden" name="kind" value="installment" />
+          <label class="field">
+            <span id="commitmentNameLabel">اسم الشركة</span>
+            <input type="text" name="name" placeholder="مثال: شركة العربي" required />
+          </label>
+          <div class="form-row">
+            <label class="field">
+              <span>قيمة القسط الشهري</span>
+              <input type="number" name="monthlyAmount" min="0.01" step="0.01" required />
+            </label>
+            <label class="field">
+              <span>شهر البداية</span>
+              <input type="month" name="startMonth" required />
+            </label>
+          </div>
+          <div class="form-row">
+            <label class="field">
+              <span>عدد الشهور الكلي</span>
+              <input type="number" name="totalMonths" min="1" step="1" required />
+            </label>
+            <label class="field">
+              <span>عدد الشهور المسددة</span>
+              <input type="number" name="paidMonths" min="0" step="1" value="0" required />
+            </label>
+          </div>
+          <button class="submit-btn" type="submit">حفظ الالتزام</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="commitmentDetailsModal" hidden>
+      <div class="modal commitment-details-modal" role="dialog" aria-modal="true" aria-labelledby="commitmentDetailsTitle">
+        <div class="modal-heading">
+          <div>
+            <p class="eyebrow" id="commitmentDetailsType">جدول الأقساط</p>
+            <h2 id="commitmentDetailsTitle">تفاصيل الالتزام</h2>
+          </div>
+          <button class="icon-btn" id="closeCommitmentDetails" aria-label="إغلاق">×</button>
+        </div>
+        <div class="details-summary" id="commitmentDetailsSummary"></div>
+        <div class="month-schedule" id="monthSchedule"></div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,668 @@
+const STORAGE_KEY = "mawaziny-transactions-v1";
+const COMMITMENTS_KEY = "mawaziny-commitments-v1";
+
+const categories = {
+  income: [
+    { name: "راتب", color: "#35b48a" },
+    { name: "عمل إضافي", color: "#7bcbb4" },
+    { name: "استثمار", color: "#8a72dc" },
+    { name: "أخرى", color: "#aab0c2" }
+  ],
+  expense: [
+    { name: "سكن", color: "#5d75ce" },
+    { name: "مأكولات", color: "#ef7b73" },
+    { name: "مواصلات", color: "#f2b36f" },
+    { name: "فواتير", color: "#8a72dc" },
+    { name: "صحة", color: "#61a9ca" },
+    { name: "ترفيه", color: "#d77fa7" },
+    { name: "تسوق", color: "#7cb69a" },
+    { name: "أخرى", color: "#aab0c2" }
+  ]
+};
+
+let transactions = loadTransactions();
+let commitments = loadCommitments();
+let showAll = false;
+
+const el = (id) => document.getElementById(id);
+const monthFilter = el("monthFilter");
+const modal = el("modal");
+const form = el("transactionForm");
+
+function loadTransactions() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  } catch {
+    return [];
+  }
+}
+
+function saveTransactions() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+}
+
+function loadCommitments() {
+  try {
+    const items = JSON.parse(localStorage.getItem(COMMITMENTS_KEY)) || [];
+    return items.map((item) => ({
+      ...item,
+      paidSchedule: Array.isArray(item.paidSchedule)
+        ? item.paidSchedule
+        : createPaidSchedule(item.startMonth, item.paidMonths),
+      paidDates: item.paidDates && typeof item.paidDates === "object"
+        ? item.paidDates
+        : {}
+    }));
+  } catch {
+    return [];
+  }
+}
+
+function createPaidSchedule(startMonth, paidMonths) {
+  if (!startMonth || !paidMonths) return [];
+  const [year, month] = startMonth.split("-").map(Number);
+  return Array.from({ length: paidMonths }, (_, index) => {
+    const date = new Date(year, month - 1 + index, 1);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+  });
+}
+
+function saveCommitments() {
+  localStorage.setItem(COMMITMENTS_KEY, JSON.stringify(commitments));
+}
+
+function formatMoney(amount) {
+  return new Intl.NumberFormat("ar-EG", {
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 0
+  }).format(amount) + " ج.م";
+}
+
+function toMonthValue(date) {
+  return date.slice(0, 7);
+}
+
+function formatDate(dateString) {
+  return new Intl.DateTimeFormat("ar-EG", {
+    day: "numeric",
+    month: "short",
+    year: "numeric"
+  }).format(new Date(dateString + "T12:00:00"));
+}
+
+function getCategory(categoryName) {
+  for (const group of Object.values(categories)) {
+    const found = group.find((item) => item.name === categoryName);
+    if (found) return found;
+  }
+  return { name: categoryName || "أخرى", color: "#aab0c2" };
+}
+
+function updateCategoryOptions(type) {
+  const select = el("categorySelect");
+  select.innerHTML = categories[type].map((item) =>
+    `<option value="${item.name}">${item.name}</option>`
+  ).join("");
+}
+
+function openTransactionModal(type = "income") {
+  modal.hidden = false;
+  const radio = form.querySelector(`input[name="type"][value="${type}"]`);
+  if (radio) radio.checked = true;
+  updateCategoryOptions(type);
+  el("titleLabel").textContent = type === "expense" ? "اتصرف في إيه؟" : "بيان الدخل";
+  el("titleInput").placeholder = type === "expense" ? "مثال: أكل، مواصلات، فاتورة" : "مثال: راتب أو عمل إضافي";
+  const today = new Date();
+  const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  form.elements.date.value = localDate;
+  el("titleInput").focus();
+}
+
+function filteredTransactions() {
+  return transactions
+    .filter((item) => !monthFilter.value || toMonthValue(item.date) === monthFilter.value)
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+function render() {
+  const items = filteredTransactions();
+  const income = items.filter((item) => item.type === "income").reduce((sum, item) => sum + item.amount, 0);
+  const expense = items.filter((item) => item.type === "expense").reduce((sum, item) => sum + item.amount, 0);
+  const savings = income - expense;
+
+  const monthName = monthFilter.value
+    ? new Intl.DateTimeFormat("ar-EG", { month: "long", year: "numeric" })
+        .format(new Date(monthFilter.value + "-01T12:00:00"))
+    : "كل الشهور";
+  el("todayLabel").textContent = monthName;
+
+  el("incomeTotal").textContent = formatMoney(income);
+  el("expenseTotal").textContent = formatMoney(expense);
+  el("savingsTotal").textContent = formatMoney(savings);
+  el("chartTotal").textContent = formatMoney(expense);
+  el("balanceTotal").textContent = formatMoney(savings);
+
+  const balancePercent = income > 0 ? Math.max(0, Math.round((savings / income) * 100)) : 0;
+  el("balancePercent").textContent = balancePercent + "%";
+  el("balanceProgress").style.width = Math.min(100, balancePercent) + "%";
+  el("balanceCopy").textContent = savings >= 0
+    ? "رصيد جيد، واصل ضبط مصروفاتك"
+    : "المصروفات أعلى من الدخل هذا الشهر";
+
+  renderChart(items);
+  renderTransactions(items);
+  renderMonthlyReport(items, income, expense, savings);
+  renderCommitments();
+  renderMonthlyCommitments();
+}
+
+function renderMonthlyReport(items, income, expense, savings) {
+  const monthName = monthFilter.value
+    ? new Intl.DateTimeFormat("ar-EG", { month: "long", year: "numeric" })
+        .format(new Date(monthFilter.value + "-01T12:00:00"))
+    : "كل الشهور";
+
+  el("reportTitle").textContent = "بيان شهر " + monthName;
+  el("reportIncome").textContent = formatMoney(income);
+  el("reportExpense").textContent = formatMoney(expense);
+  el("reportNet").textContent = formatMoney(savings);
+  el("reportCount").textContent = String(items.length);
+
+  el("reportBody").innerHTML = items.length
+    ? items.map((item) => `
+      <tr>
+        <td>${formatDate(item.date)}</td>
+        <td>${escapeHtml(item.title)}</td>
+        <td>${item.category}</td>
+        <td>${item.type === "income" ? "دخل" : "مصروف"}</td>
+        <td class="${item.type === "income" ? "amount-income" : "amount-expense"}">${item.type === "income" ? "+" : "-"} ${formatMoney(item.amount)}</td>
+      </tr>
+    `).join("")
+    : `<tr><td colspan="5" style="text-align:center;color:var(--muted)">لا توجد حركات لهذا الشهر</td></tr>`;
+}
+
+function monthName(monthValue) {
+  if (!monthValue) return "-";
+  return new Intl.DateTimeFormat("ar-EG", { month: "long", year: "numeric" })
+    .format(new Date(monthValue + "-01T12:00:00"));
+}
+
+function calculateEndMonth(startMonth, totalMonths) {
+  if (!startMonth || !totalMonths) return "-";
+  const [year, month] = startMonth.split("-").map(Number);
+  const end = new Date(year, month - 1 + totalMonths - 1, 1);
+  return monthName(`${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, "0")}`);
+}
+
+function renderCommitments() {
+  renderCommitmentList("installment", "installmentsList");
+  renderCommitmentList("association", "associationsList");
+  renderCommitmentsNav();
+}
+
+function renderCommitmentsNav() {
+  const nav = el("commitmentsNav");
+  nav.innerHTML = commitments.map((item) => `
+    <button class="nav-item" data-open-commitment="${item.id}" title="${item.kind === "association" ? "جمعية" : "تقسيط"}: ${escapeHtml(item.name)}">
+      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 11h4v2h-6V7h2v6Z"/></svg>
+      <span>${escapeHtml(item.name)}</span>
+    </button>
+  `).join("");
+}
+
+function renderCommitmentList(kind, listId) {
+  const list = el(listId);
+  const items = commitments.filter((item) => item.kind === kind);
+
+  list.innerHTML = items.length ? items.map((item) => {
+    const paid = Math.min(
+      item.paidSchedule ? item.paidSchedule.length : item.paidMonths,
+      item.totalMonths
+    );
+    const remaining = item.totalMonths - paid;
+    const percent = item.totalMonths ? Math.round((paid / item.totalMonths) * 100) : 0;
+    return `
+      <article class="commitment-card">
+        <div class="commitment-card-header">
+          <h3><button class="commitment-name-btn" data-open-commitment="${item.id}">${escapeHtml(item.name)}</button></h3>
+          <button class="commitment-card-delete" data-delete-commitment="${item.id}" aria-label="حذف">×</button>
+        </div>
+        <div class="commitment-meta">
+          <div><span>القسط الشهري</span><strong>${formatMoney(item.monthlyAmount)}</strong></div>
+          <div><span>المتبقي</span><strong>${remaining} شهر</strong></div>
+          <div><span>مسدد / الإجمالي</span><strong>${paid} / ${item.totalMonths} شهر</strong></div>
+          <div><span>يخلص في</span><strong>${calculateEndMonth(item.startMonth, item.totalMonths)}</strong></div>
+        </div>
+        <div class="commitment-progress"><div style="width:${percent}%"></div></div>
+        <div class="commitment-actions">
+          <span>${percent}% مكتمل</span>
+          ${remaining > 0
+            ? `<button class="pay-month-btn" data-pay-commitment="${item.id}">تم سداد شهر</button>`
+            : `<span>تم السداد بالكامل</span>`}
+        </div>
+      </article>
+    `;
+  }).join("") : `<div class="commitment-empty">لا توجد بيانات بعد</div>`;
+}
+
+function renderMonthlyCommitments() {
+  const selectedMonth = monthFilter.value;
+  el("monthlyCommitmentsTitle").textContent = selectedMonth
+    ? "مصاريف " + monthName(selectedMonth)
+    : "مصاريف كل الشهور";
+
+  const dueItems = commitments.filter((item) => {
+    if (!selectedMonth) return true;
+    const schedule = getCommitmentSchedule(item);
+    return schedule.includes(selectedMonth);
+  });
+
+  let installmentsTotal = 0;
+  let associationsTotal = 0;
+  let remainingTotal = 0;
+
+  el("monthlyCommitmentList").innerHTML = dueItems.length
+    ? dueItems.map((item) => {
+        const paidSchedule = item.paidSchedule || [];
+        const paid = paidSchedule.includes(selectedMonth);
+        const paidDate = (item.paidDates && item.paidDates[selectedMonth]) || "";
+
+        if (item.kind === "installment") installmentsTotal += item.monthlyAmount;
+        else associationsTotal += item.monthlyAmount;
+        if (!paid) remainingTotal += item.monthlyAmount;
+
+        return `
+          <article class="monthly-commitment-item ${paid ? "paid" : ""}">
+            <div>
+              <h3>${escapeHtml(item.name)}</h3>
+              <p>${item.kind === "installment" ? "تقسيط شركة" : "جمعية"}</p>
+              ${paidDate ? `<p>تاريخ السداد: ${formatDate(paidDate)}</p>` : ""}
+            </div>
+            <strong>${formatMoney(item.monthlyAmount)}</strong>
+            <span class="monthly-status ${paid ? "paid" : ""}">
+              ${paid ? "✓ تم السداد" : "متبقي للسداد"}
+            </span>
+          </article>
+        `;
+      }).join("")
+    : `<div class="commitment-empty" style="grid-column:1/-1">لا توجد أقساط أو جمعيات مستحقة في هذا الشهر</div>`;
+
+  el("monthlyInstallmentsTotal").textContent = formatMoney(installmentsTotal);
+  el("monthlyAssociationsTotal").textContent = formatMoney(associationsTotal);
+  el("monthlyCommitmentsGrandTotal").textContent = formatMoney(remainingTotal);
+}
+
+function renderChart(items) {
+  const expenses = items.filter((item) => item.type === "expense");
+  const totals = {};
+  expenses.forEach((item) => totals[item.category] = (totals[item.category] || 0) + item.amount);
+
+  const total = expenses.reduce((sum, item) => sum + item.amount, 0);
+  const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+  const chart = el("expenseChart");
+
+  if (!total) {
+    chart.style.background = "conic-gradient(#e9ebf3 0 100%)";
+  } else {
+    let cursor = 0;
+    const stops = entries.map(([name, amount]) => {
+      const start = cursor;
+      cursor += (amount / total) * 100;
+      return `${getCategory(name).color} ${start}% ${cursor}%`;
+    });
+    chart.style.background = `conic-gradient(${stops.join(", ")})`;
+  }
+
+  el("categoryLegend").innerHTML = entries.length
+    ? entries.map(([name, amount]) => {
+        const category = getCategory(name);
+        return `
+          <div class="legend-item">
+            <span class="legend-dot" style="background:${category.color}"></span>
+            <span class="legend-name">${name}</span>
+            <span class="legend-value">${formatMoney(amount)}</span>
+          </div>`;
+      }).join("")
+    : `<div class="legend-item"><span class="legend-dot" style="background:#e9ebf3"></span><span class="legend-name">لا توجد مصروفات</span></div>`;
+}
+
+function renderTransactions(items) {
+  const visible = showAll ? items : items.slice(0, 6);
+  const body = el("transactionsBody");
+  const empty = el("emptyState");
+
+  body.innerHTML = visible.map((item) => {
+    const category = getCategory(item.category);
+    const isIncome = item.type === "income";
+    return `
+      <tr>
+        <td>${escapeHtml(item.title)}</td>
+        <td>${isIncome ? "دخل" : "مصروف"}</td>
+        <td><span class="category-badge"><i style="background:${category.color}"></i>${item.category}</span></td>
+        <td>${formatDate(item.date)}</td>
+        <td class="${isIncome ? "amount-income" : "amount-expense"}">${isIncome ? "+" : "-"} ${formatMoney(item.amount)}</td>
+        <td><button class="delete-btn" data-id="${item.id}" aria-label="حذف">×</button></td>
+      </tr>`;
+  }).join("");
+
+  empty.hidden = visible.length > 0;
+  body.closest("table").hidden = visible.length === 0;
+  el("showAll").hidden = items.length <= 6;
+  el("showAll").textContent = showAll ? "عرض الأقل" : "عرض الكل";
+}
+
+function escapeHtml(value) {
+  const div = document.createElement("div");
+  div.textContent = value;
+  return div.innerHTML;
+}
+
+el("openModal").addEventListener("click", () => {
+  openTransactionModal("income");
+});
+
+el("closeModal").addEventListener("click", () => modal.hidden = true);
+modal.addEventListener("click", (event) => {
+  if (event.target === modal) modal.hidden = true;
+});
+
+form.addEventListener("change", (event) => {
+  if (event.target.name === "type") {
+    const type = event.target.value;
+    updateCategoryOptions(type);
+    el("titleLabel").textContent = type === "expense" ? "اتصرف في إيه؟" : "بيان الدخل";
+    el("titleInput").placeholder = type === "expense" ? "مثال: أكل، مواصلات، فاتورة" : "مثال: راتب أو عمل إضافي";
+  }
+});
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const data = new FormData(form);
+  const amount = Number(data.get("amount"));
+  if (!amount || amount <= 0) return;
+
+  transactions.push({
+    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+    type: data.get("type"),
+    title: data.get("title").trim(),
+    amount,
+    date: data.get("date"),
+    category: data.get("category")
+  });
+
+  saveTransactions();
+  form.reset();
+  updateCategoryOptions("income");
+  modal.hidden = true;
+  monthFilter.value = toMonthValue(transactions.at(-1).date);
+  render();
+});
+
+el("transactionsBody").addEventListener("click", (event) => {
+  const button = event.target.closest(".delete-btn");
+  if (!button) return;
+  transactions = transactions.filter((item) => item.id !== button.dataset.id);
+  saveTransactions();
+  render();
+});
+
+el("showAll").addEventListener("click", () => {
+  showAll = !showAll;
+  render();
+});
+
+el("resetData").addEventListener("click", () => {
+  if (!confirm("هل تريد حذف جميع الحركات المالية؟")) return;
+  transactions = [];
+  commitments = [];
+  saveTransactions();
+  saveCommitments();
+  render();
+});
+
+document.querySelectorAll(".nav-item[data-view]").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".nav-item[data-view]").forEach((item) => item.classList.remove("active"));
+    button.classList.add("active");
+    if (button.dataset.view === "transactions") {
+      el("transactionsSection").scrollIntoView({ behavior: "smooth" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  });
+});
+
+document.querySelectorAll(".nav-item[data-open]").forEach((button) => {
+  button.addEventListener("click", () => openTransactionModal(button.dataset.open));
+});
+
+document.querySelectorAll(".nav-item[data-section]").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".nav-item").forEach((item) => item.classList.remove("active"));
+    button.classList.add("active");
+    el(button.dataset.section).scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+});
+
+const themeToggle = el("themeToggle");
+
+function applyTheme(theme) {
+  document.body.classList.toggle("dark", theme === "dark");
+  themeToggle.querySelector("span").textContent = theme === "dark" ? "الوضع الفاتح" : "الوضع الغامق";
+  themeToggle.setAttribute("aria-label", theme === "dark" ? "تفعيل الوضع الفاتح" : "تفعيل الوضع الغامق");
+}
+
+themeToggle.addEventListener("click", () => {
+  const theme = document.body.classList.contains("dark") ? "light" : "dark";
+  localStorage.setItem("mawaziny-theme", theme);
+  applyTheme(theme);
+});
+
+monthFilter.addEventListener("change", render);
+
+el("printReport").addEventListener("click", () => {
+  window.print();
+});
+
+const commitmentModal = el("commitmentModal");
+const commitmentForm = el("commitmentForm");
+
+function openCommitmentModal(kind) {
+  commitmentForm.reset();
+  commitmentForm.elements.kind.value = kind;
+  commitmentForm.elements.paidMonths.value = 0;
+  const isAssociation = kind === "association";
+  el("commitmentModalTitle").textContent = isAssociation ? "إضافة جمعية" : "إضافة تقسيط";
+  el("commitmentNameLabel").textContent = isAssociation ? "اسم الجمعية" : "اسم الشركة";
+  commitmentForm.elements.name.placeholder = isAssociation ? "مثال: جمعية الأسرة" : "مثال: شركة العربي";
+  commitmentForm.elements.startMonth.value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+  commitmentModal.hidden = false;
+  commitmentForm.elements.name.focus();
+}
+
+document.querySelectorAll("[data-open-installment]").forEach((button) => {
+  button.addEventListener("click", () => openCommitmentModal("installment"));
+});
+
+document.querySelectorAll("[data-open-association]").forEach((button) => {
+  button.addEventListener("click", () => openCommitmentModal("association"));
+});
+
+el("closeCommitmentModal").addEventListener("click", () => commitmentModal.hidden = true);
+commitmentModal.addEventListener("click", (event) => {
+  if (event.target === commitmentModal) commitmentModal.hidden = true;
+});
+
+commitmentForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const data = new FormData(commitmentForm);
+  const totalMonths = Number(data.get("totalMonths"));
+  const paidMonths = Number(data.get("paidMonths"));
+
+  if (!totalMonths || paidMonths < 0 || paidMonths > totalMonths) return;
+
+  commitments.push({
+    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+    kind: data.get("kind"),
+    name: data.get("name").trim(),
+    monthlyAmount: Number(data.get("monthlyAmount")),
+    startMonth: data.get("startMonth"),
+    totalMonths,
+    paidMonths,
+    paidSchedule: createPaidSchedule(data.get("startMonth"), paidMonths),
+    paidDates: {}
+  });
+  saveCommitments();
+  commitmentModal.hidden = true;
+  renderCommitments();
+});
+
+el("commitmentsSection").addEventListener("click", (event) => {
+  const deleteButton = event.target.closest("[data-delete-commitment]");
+  const payButton = event.target.closest("[data-pay-commitment]");
+  const openButton = event.target.closest("[data-open-commitment]");
+
+  if (deleteButton) {
+    if (!confirm("هل تريد حذف هذا الالتزام؟")) return;
+    commitments = commitments.filter((item) => item.id !== deleteButton.dataset.deleteCommitment);
+    saveCommitments();
+    renderCommitments();
+    renderMonthlyCommitments();
+    renderMonthlyCommitments();
+  }
+
+  if (payButton) {
+    const item = commitments.find((entry) => entry.id === payButton.dataset.payCommitment);
+    if (item && item.paidMonths < item.totalMonths) {
+      const schedule = getCommitmentSchedule(item);
+      const nextMonth = schedule.find((month) => !(item.paidSchedule || []).includes(month));
+      if (nextMonth) {
+        item.paidSchedule = [...(item.paidSchedule || []), nextMonth];
+        item.paidMonths = item.paidSchedule.length;
+      }
+      saveCommitments();
+      renderCommitments();
+    }
+  }
+
+  if (openButton) openCommitmentDetails(openButton.dataset.openCommitment);
+});
+
+el("commitmentsNav").addEventListener("click", (event) => {
+  const openButton = event.target.closest("[data-open-commitment]");
+  if (openButton) openCommitmentDetails(openButton.dataset.openCommitment);
+});
+
+function getCommitmentSchedule(item) {
+  const [year, month] = item.startMonth.split("-").map(Number);
+  return Array.from({ length: item.totalMonths }, (_, index) => {
+    const date = new Date(year, month - 1 + index, 1);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+  });
+}
+
+function openCommitmentDetails(id) {
+  const item = commitments.find((entry) => entry.id === id);
+  if (!item) return;
+
+  const schedule = getCommitmentSchedule(item);
+  const paidSchedule = item.paidSchedule || createPaidSchedule(item.startMonth, item.paidMonths);
+  const paidDates = item.paidDates || {};
+  const paid = paidSchedule.length;
+  const remaining = item.totalMonths - paid;
+
+  el("commitmentDetailsType").textContent = item.kind === "association" ? "جدول الجمعية الشهرية" : "جدول أقساط الشركة";
+  el("commitmentDetailsTitle").textContent = item.name;
+  el("commitmentDetailsSummary").innerHTML = `
+    <div><span>القسط الشهري</span><strong>${formatMoney(item.monthlyAmount)}</strong></div>
+    <div><span>مسدد / المتبقي</span><strong>${paid} / ${remaining} شهر</strong></div>
+    <div><span>يخلص في</span><strong>${calculateEndMonth(item.startMonth, item.totalMonths)}</strong></div>
+  `;
+
+  el("monthSchedule").innerHTML = schedule.map((month) => `
+    <div>
+      <label class="month-check ${paidSchedule.includes(month) ? "paid" : ""}">
+        <input type="checkbox" data-schedule-month="${month}" ${paidSchedule.includes(month) ? "checked" : ""} />
+        <span class="month-check-box">✓</span>
+        <span>${monthName(month)}</span>
+      </label>
+      ${paidSchedule.includes(month) ? `
+        <label class="schedule-month-date">
+          <span>تاريخ التسديد</span>
+          <input type="date" value="${paidDates[month] || ""}" data-payment-date="${month}" />
+        </label>
+      ` : ""}
+    </div>
+  `).join("");
+  el("monthSchedule").dataset.commitmentId = id;
+  el("commitmentDetailsModal").hidden = false;
+}
+
+el("closeCommitmentDetails").addEventListener("click", () => {
+  el("commitmentDetailsModal").hidden = true;
+});
+
+el("commitmentDetailsModal").addEventListener("click", (event) => {
+  if (event.target === el("commitmentDetailsModal")) {
+    el("commitmentDetailsModal").hidden = true;
+  }
+});
+
+el("monthSchedule").addEventListener("change", (event) => {
+  const checkbox = event.target.closest("[data-schedule-month]");
+  const item = commitments.find((entry) => entry.id === el("monthSchedule").dataset.commitmentId);
+  if (!item) return;
+
+  const dateInput = event.target.closest("[data-payment-date]");
+  if (dateInput) {
+    item.paidDates = item.paidDates || {};
+    item.paidDates[dateInput.dataset.paymentDate] = dateInput.value;
+    saveCommitments();
+    renderMonthlyCommitments();
+    return;
+  }
+
+  if (!checkbox) return;
+  let paidSchedule = item.paidSchedule ? [...item.paidSchedule] : [];
+  if (checkbox.checked) {
+    if (!paidSchedule.includes(checkbox.dataset.scheduleMonth)) {
+      paidSchedule.push(checkbox.dataset.scheduleMonth);
+    }
+  } else {
+    paidSchedule = paidSchedule.filter((month) => month !== checkbox.dataset.scheduleMonth);
+    if (item.paidDates) delete item.paidDates[checkbox.dataset.scheduleMonth];
+  }
+  item.paidSchedule = paidSchedule;
+  item.paidMonths = item.paidSchedule.length;
+  saveCommitments();
+
+  checkbox.closest(".month-check").classList.toggle("paid", checkbox.checked);
+  openCommitmentDetails(item.id);
+  renderCommitments();
+  renderMonthlyCommitments();
+});
+
+const sidebarToggle = el("sidebarToggle");
+
+function applySidebarState(collapsed) {
+  document.body.classList.toggle("sidebar-collapsed", collapsed);
+  sidebarToggle.setAttribute(
+    "aria-label",
+    collapsed ? "فتح القائمة الجانبية" : "طي القائمة الجانبية"
+  );
+  sidebarToggle.title = collapsed ? "فتح القائمة" : "طي القائمة";
+}
+
+sidebarToggle.addEventListener("click", () => {
+  const collapsed = !document.body.classList.contains("sidebar-collapsed");
+  localStorage.setItem("mawaziny-sidebar", collapsed ? "collapsed" : "expanded");
+  applySidebarState(collapsed);
+});
+
+const today = new Date();
+monthFilter.value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+
+updateCategoryOptions("income");
+applyTheme(localStorage.getItem("mawaziny-theme") === "dark" ? "dark" : "light");
+applySidebarState(localStorage.getItem("mawaziny-sidebar") === "collapsed");
+render();
