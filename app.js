@@ -1045,3 +1045,24 @@ applyTheme(localStorage.getItem("mawaziny-theme") === "dark" ? "dark" : "light")
 applySidebarState(localStorage.getItem("mawaziny-sidebar") === "collapsed");
 render();
 showAppView(localStorage.getItem("mawaziny-current-view") || "dashboard");
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
+let installPrompt = null;
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPrompt = event;
+  el("installApp").hidden = false;
+});
+
+el("installApp").addEventListener("click", async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  el("installApp").hidden = true;
+});

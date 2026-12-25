@@ -10,10 +10,11 @@
     <meta name="apple-mobile-web-app-title" content="المصرف المنزلي" />
     <link rel="icon" type="image/jpeg" href="assets/logo.jpeg" />
     <link rel="apple-touch-icon" href="assets/logo.jpeg" />
+    <link rel="manifest" href="manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=20261225-1623" />
+    <link rel="stylesheet" href="styles.css?v=20261225-1627" />
   </head>
   <body>
     <aside class="sidebar">
@@ -82,6 +83,9 @@
         </div>
         <div class="top-actions">
           <input type="month" id="monthFilter" aria-label="اختر الشهر" />
+          <button class="print-btn" id="installApp" hidden>
+            تثبيت التطبيق
+          </button>
           <button class="print-btn" id="printReport">
             <svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H3v-7c0-1.1.9-2 2-2h14c1.1 0 2 .9 2 2v7h-3M6 14h12v7H6v-7Zm9-8H9v3h6V6Z"/></svg>
             طباعة البيان
@@ -543,6 +547,6 @@
       </div>
     </div>
 
-    <script src="app.js?v=20261225-1623"></script>
+    <script src="app.js?v=20261225-1627"></script>
   </body>
 </html>
