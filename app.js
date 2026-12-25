@@ -51,7 +51,8 @@ function loadCommitments() {
         : createPaidSchedule(item.startMonth, item.paidMonths),
       paidDates: item.paidDates && typeof item.paidDates === "object"
         ? item.paidDates
-        : {}
+        : {},
+      dueDay: Number(item.dueDay) || 1
     }));
   } catch {
     return [];
@@ -128,7 +129,8 @@ function render() {
   const items = filteredTransactions();
   const income = items.filter((item) => item.type === "income").reduce((sum, item) => sum + item.amount, 0);
   const expense = items.filter((item) => item.type === "expense").reduce((sum, item) => sum + item.amount, 0);
-  const savings = income - expense;
+  const monthlyCommitmentsRemaining = getMonthlyCommitmentsRemaining(monthFilter.value);
+  const savings = income - expense - monthlyCommitmentsRemaining;
 
   const monthName = monthFilter.value
     ? new Intl.DateTimeFormat("ar-EG", { month: "long", year: "numeric" })
@@ -146,14 +148,15 @@ function render() {
   el("balancePercent").textContent = balancePercent + "%";
   el("balanceProgress").style.width = Math.min(100, balancePercent) + "%";
   el("balanceCopy").textContent = savings >= 0
-    ? "رصيد جيد، واصل ضبط مصروفاتك"
-    : "المصروفات أعلى من الدخل هذا الشهر";
+    ? "المبلغ المتبقي بعد المصروفات والأقساط"
+    : "المصروفات والالتزامات أعلى من الدخل هذا الشهر";
 
   renderChart(items);
   renderTransactions(items);
   renderMonthlyReport(items, income, expense, savings);
   renderCommitments();
   renderMonthlyCommitments();
+  renderCommitmentAlert();
 }
 
 function renderMonthlyReport(items, income, expense, savings) {
@@ -185,6 +188,45 @@ function monthName(monthValue) {
   if (!monthValue) return "-";
   return new Intl.DateTimeFormat("ar-EG", { month: "long", year: "numeric" })
     .format(new Date(monthValue + "-01T12:00:00"));
+}
+
+function getMonthlyCommitmentsRemaining(selectedMonth) {
+  if (!selectedMonth) return 0;
+  return commitments.reduce((total, item) => {
+    const schedule = getCommitmentSchedule(item);
+    if (!schedule.includes(selectedMonth)) return total;
+    const paidSchedule = item.paidSchedule || [];
+    return paidSchedule.includes(selectedMonth)
+      ? total
+      : total + item.monthlyAmount;
+  }, 0);
+}
+
+function renderCommitmentAlert() {
+  const today = new Date();
+  const todayMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+  const todayDay = today.getDate();
+  const upcoming = commitments.filter((item) => {
+    const schedule = getCommitmentSchedule(item);
+    if (!schedule.includes(todayMonth)) return false;
+    const paid = (item.paidSchedule || []).includes(todayMonth);
+    if (paid) return false;
+    const dueDay = Number(item.dueDay) || 1;
+    return dueDay >= todayDay && dueDay <= todayDay + 7;
+  });
+
+  const alert = el("commitmentAlert");
+  if (!upcoming.length) {
+    alert.hidden = true;
+    return;
+  }
+
+  const total = upcoming.reduce((sum, item) => sum + item.monthlyAmount, 0);
+  alert.hidden = false;
+  alert.innerHTML = `
+    <span>تنبيه: يوجد ${upcoming.length} قسط أو جمعية مستحقًا خلال 7 أيام</span>
+    <strong>${formatMoney(total)}</strong>
+  `;
 }
 
 function calculateEndMonth(startMonth, totalMonths) {
@@ -475,6 +517,7 @@ function openCommitmentModal(kind) {
   el("commitmentModalTitle").textContent = isAssociation ? "إضافة جمعية" : "إضافة تقسيط";
   el("commitmentNameLabel").textContent = isAssociation ? "اسم الجمعية" : "اسم الشركة";
   commitmentForm.elements.name.placeholder = isAssociation ? "مثال: جمعية الأسرة" : "مثال: شركة العربي";
+  commitmentForm.elements.dueDay.value = 1;
   commitmentForm.elements.startMonth.value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
   commitmentModal.hidden = false;
   commitmentForm.elements.name.focus();
@@ -510,11 +553,12 @@ commitmentForm.addEventListener("submit", (event) => {
     totalMonths,
     paidMonths,
     paidSchedule: createPaidSchedule(data.get("startMonth"), paidMonths),
-    paidDates: {}
+    paidDates: {},
+    dueDay: Number(data.get("dueDay")) || 1
   });
   saveCommitments();
   commitmentModal.hidden = true;
-  renderCommitments();
+  render();
 });
 
 el("commitmentsSection").addEventListener("click", (event) => {
@@ -526,9 +570,7 @@ el("commitmentsSection").addEventListener("click", (event) => {
     if (!confirm("هل تريد حذف هذا الالتزام؟")) return;
     commitments = commitments.filter((item) => item.id !== deleteButton.dataset.deleteCommitment);
     saveCommitments();
-    renderCommitments();
-    renderMonthlyCommitments();
-    renderMonthlyCommitments();
+    render();
   }
 
   if (payButton) {
@@ -541,7 +583,7 @@ el("commitmentsSection").addEventListener("click", (event) => {
         item.paidMonths = item.paidSchedule.length;
       }
       saveCommitments();
-      renderCommitments();
+      render();
     }
   }
 
@@ -577,6 +619,7 @@ function openCommitmentDetails(id) {
     <div><span>القسط الشهري</span><strong>${formatMoney(item.monthlyAmount)}</strong></div>
     <div><span>مسدد / المتبقي</span><strong>${paid} / ${remaining} شهر</strong></div>
     <div><span>يخلص في</span><strong>${calculateEndMonth(item.startMonth, item.totalMonths)}</strong></div>
+    <div><span>يوم السداد</span><strong>يوم ${Number(item.dueDay) || 1} من كل شهر</strong></div>
   `;
 
   el("monthSchedule").innerHTML = schedule.map((month) => `
@@ -618,7 +661,7 @@ el("monthSchedule").addEventListener("change", (event) => {
     item.paidDates = item.paidDates || {};
     item.paidDates[dateInput.dataset.paymentDate] = dateInput.value;
     saveCommitments();
-    renderMonthlyCommitments();
+    render();
     return;
   }
 
@@ -627,6 +670,12 @@ el("monthSchedule").addEventListener("change", (event) => {
   if (checkbox.checked) {
     if (!paidSchedule.includes(checkbox.dataset.scheduleMonth)) {
       paidSchedule.push(checkbox.dataset.scheduleMonth);
+    }
+    item.paidDates = item.paidDates || {};
+    if (!item.paidDates[checkbox.dataset.scheduleMonth]) {
+      const dueDay = String(Number(item.dueDay) || 1).padStart(2, "0");
+      item.paidDates[checkbox.dataset.scheduleMonth] =
+        checkbox.dataset.scheduleMonth + "-" + dueDay;
     }
   } else {
     paidSchedule = paidSchedule.filter((month) => month !== checkbox.dataset.scheduleMonth);
@@ -637,8 +686,8 @@ el("monthSchedule").addEventListener("change", (event) => {
   saveCommitments();
 
   checkbox.closest(".month-check").classList.toggle("paid", checkbox.checked);
+  render();
   openCommitmentDetails(item.id);
-  renderCommitments();
   renderMonthlyCommitments();
 });
 

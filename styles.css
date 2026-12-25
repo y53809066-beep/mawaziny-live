@@ -214,6 +214,22 @@ main {
 }
 
 .top-actions { display: flex; gap: 12px; align-items: center; }
+.commitment-alert {
+  margin: -12px 0 18px;
+  border: 1px solid #f2cf84;
+  border-radius: 12px;
+  background: #fff8e8;
+  color: #805b14;
+  padding: 11px 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+.commitment-alert strong { direction: ltr; }
+body.dark .commitment-alert { background: #332d1c; border-color: #665632; color: #f3d990; }
 
 .print-btn {
   height: 44px;
@@ -516,7 +532,7 @@ body.dark .monthly-commitment-item.paid { background: #15291f; border-color: #39
 }
 .details-summary {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 8px;
   margin-bottom: 14px;
 }
