@@ -708,6 +708,21 @@ body.dark .schedule-month-date input { background: #191f38; }
   cursor: pointer;
 }
 body.dark .pay-month-schedule { background: #191f38; color: #fff; }
+.paid-month-button {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid #bfe8d7;
+  border-radius: 9px;
+  background: #eefaf5;
+  color: var(--green);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: default;
+}
+body.dark .paid-month-button { background: #15291f; border-color: #397d69; }
 
 .monthly-report { margin-top: 18px; padding: 22px 24px; }
 .report-heading { align-items: center; }

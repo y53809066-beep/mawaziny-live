@@ -711,12 +711,12 @@ function openCommitmentDetails(id) {
           <h3>${monthName(month)}</h3>
           <p>${formatMoney(item.monthlyAmount)}</p>
           ${isPaid
-            ? `<label class="schedule-month-date"><span>تاريخ السداد</span><input type="date" value="${paidDates[month] || ""}" data-detail-payment-date="${month}" /></label>`
+            ? `<label class="schedule-month-date"><span>تم السداد بتاريخ</span><input type="date" value="${paidDates[month] || ""}" data-detail-payment-date="${month}" /></label>`
             : `<span class="detail-month-status">غير مسدد</span>`}
         </div>
         ${isPaid
-          ? `<span class="detail-month-status paid">✓ تم السداد</span>`
-          : `<button type="button" class="pay-month-schedule" data-detail-confirm-payment="${month}">تأكيد سداد الشهر</button>`}
+          ? `<button type="button" class="paid-month-button" disabled>✓ سددت شهر ${monthName(month)} بتاريخ ${paidDates[month] ? formatDate(paidDates[month]) : "غير محدد"}</button>`
+          : `<button type="button" class="pay-month-schedule" data-detail-confirm-payment="${month}">دفع شهر ${monthName(month)}</button>`}
       </article>
     `;
   }).join("");
@@ -919,6 +919,9 @@ function openStoreDetails(id) {
         <div>
           <strong>${movement.type === "in" ? "إدخال" : "إخراج"} ${movement.quantity} ${item.unit}</strong>
           ${movement.note ? `<span><br>${escapeHtml(movement.note)}</span>` : ""}
+          ${movement.beforeQuantity !== undefined
+            ? `<span><br>كان متاحًا: ${movement.beforeQuantity} ${item.unit} ← أصبح: ${movement.afterQuantity} ${item.unit}</span>`
+            : ""}
         </div>
         <span>${formatDate(movement.date)}</span>
       </div>
@@ -1012,7 +1015,9 @@ storeMovementForm.addEventListener("submit", (event) => {
     type: data.get("movement"),
     quantity,
     date: data.get("date"),
-    note: data.get("note").trim()
+    note: data.get("note").trim(),
+    beforeQuantity: item.quantity - (data.get("movement") === "in" ? quantity : -quantity),
+    afterQuantity: item.quantity
   });
   saveStoreItems();
   storeMovementModal.hidden = true;
